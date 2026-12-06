@@ -1,6 +1,6 @@
 # Csound Cookbook
 
-Csound Cookbook teaches sound synthesis through short recipes. Each recipe plays in the browser and includes an explanation and a standalone `.csd` download for desktop Csound. Much of the initial prose, example code, and site implementation was generated with AI.
+Csound Cookbook teaches sound synthesis through short recipes. Each recipe plays in the browser and includes an explanation and a standalone `.csd` download for desktop Csound 7. Much of the initial prose, example code, and site implementation was generated with AI.
 
 ## Run locally
 

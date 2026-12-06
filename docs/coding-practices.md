@@ -22,13 +22,24 @@ concepts:
 ---
 ```
 
-The `.csd` is the single source used by playback, the code display, and the download. Include `; SPDX-License-Identifier: MIT-0` inside `<CsInstruments>` for original examples. Use a finite score, `-odac` for real-time output, and a conservative output level. Keep dependencies out of introductory recipes. Explain any opcodes that require a specific Csound version or an external plugin.
+The `.csd` is the single source used by playback, the code display, and the download. Include `; SPDX-License-Identifier: MIT-0` inside `<CsInstruments>` for original examples.
+
+## Csound 7 conventions
+
+Target Csound 7 on desktop and the browser runtime pinned by the site. Check each opcode's manual page for argument order, units, supported rates, and output count. [Csound AI Reference](https://github.com/kunstmusik/csound-ai-reference/tree/19661c0236fe325d52f3d35a99d5743d9eb93a6e) · [Csound 7 opcode reference](https://csound.com/manual/opcodesQuickRef/)
+
+- Call opcodes in functional form. Assign multiple results to comma-separated variables, and use `out(aLeft, aRight)` for stereo output. [Functional code](https://csound.com/manual/orch/traditional-functional-code/) · [Audio output](https://csound.com/manual/opcodes/out/)
+- Use descriptive rate-prefixed variables by default, such as `iFrequency` for a fixed frequency, `kDepth` for a control value updated every `ksmps` samples, and `aSignal` for audio. Csound 7 also supports explicit variable types such as `frequency:i`. Use the opcode's `:type` suffix when a call needs an explicit result rate, such as `linseg:a(...)` inside an expression. [Data types and variables](https://csound.com/manual/orch/data-types/) · [Functional code and result rates](https://csound.com/manual/orch/traditional-functional-code/)
+- Give instruments descriptive CamelCase names and put those names in double quotes in the score. Assign custom score fields to locals that convey their purpose, such as `iFrequency = p4`. Use hertz for oscillator pitches, and use `cpsmidinn(...)` when the source value is a MIDI note number. [Named instruments](https://csound.com/manual/orch/instruments/) · [Score fields](https://csound.com/manual/score/parameter-fields/) · [MIDI note conversion](https://csound.com/manual/opcodes/cpsmidinn/)
+- Put brief `/** ... */` csdoc blocks immediately before instruments, UDOs, and structs when documenting them. Use `@param` with the name, meaning, and units of custom score fields or UDO inputs. Use `@return` for UDO results. [Upstream documentation conventions](https://github.com/kunstmusik/csound-ai-reference/blob/19661c0236fe325d52f3d35a99d5743d9eb93a6e/skill/reference/syntax-rules.md#csdoc-documentation-blocks)
+- Use Csound 7's named-argument syntax for new UDOs. Prefer lowercase or `snake_case` names, declare result types, and return values with `xout(...)`. Read inputs by their declared names. [User-defined opcodes](https://csound.com/manual/opcodes/opcode/)
+- Set `sr`, `ksmps`, and `nchnls` in the orchestra header. Use `0dbfs = 1` with a conservative peak level, a finite score, and `-odac` for real-time output. Keep introductory examples self-contained. If a recipe needs an external plugin or a particular Csound release, document that requirement and verify it with the browser engine.
 
 ## Verify changes
 
 - Run `npm run check` for Astro and TypeScript diagnostics and `npm run build` for content and route generation.
-- Run `csound --syntax-check-only public/recipes/<slug>.csd` with a local Csound installation. Render or listen to the default score and check that the duration, levels, and behavior match the lesson.
-- Open the recipe via the catalog in a browser. Verify the download opens the same `.csd` that the page displays and plays. For player changes, exercise first playback, Stop, replay, natural completion, and a failure such as a blocked runtime request.
+- Run `csound --syntax-check-only public/recipes/<slug>.csd` with desktop Csound 7. Render or listen to the default score and check that the duration, levels, and behavior match the lesson.
+- Play each changed recipe with the pinned browser runtime. Verify the download matches the `.csd` that the page displays and plays. For player changes, exercise first playback, Stop, replay, natural completion, and a failure such as a blocked runtime request.
 - Record versions and checks actually performed. Record human review separately from compile, signal, and browser checks.
 
 ## Browser audio

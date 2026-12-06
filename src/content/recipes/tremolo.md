@@ -11,16 +11,16 @@ concepts:
 
 <!--
 SPDX-License-Identifier: CC-BY-4.0
-Provenance: AI-generated draft prose and original Csound example. The Csound manual pages linked below were consulted for opcode behavior.
+Provenance: AI generated the draft prose, original example, and Csound 7 revisions. Sources consulted were the Csound manual pages below and the style guidance at https://github.com/kunstmusik/csound-ai-reference/tree/19661c0236fe325d52f3d35a99d5743d9eb93a6e.
 -->
 
 Listen to the two notes in sequence. The first is steady. The second pulses four times per second while holding the same pitch.
 
 ## How it works
 
-Two calls to `oscili` produce sine waves. The first runs at the audible pitch in `p4`. The other is a low-frequency oscillator, or LFO, whose rate comes from `p5`. The LFO swings between `-1` and `1`. The expression `0.5 + 0.5 * aLfo` moves that range to `0` through `1`.
+Both score events play `TremoloTone`. Two calls to `oscili` produce sine waves. The first runs at `iPitchHz`, the audible pitch passed in `p4`. The other is a low-frequency oscillator, or LFO, set by `iRateHz` from `p5`. The LFO swings between `-1` and `1`. The expression `0.5 + 0.5 * aLfo` moves that range to `0` through `1`.
 
-The instrument subtracts this shifted LFO from `1` after scaling it by the depth in `p6`. At depth `0`, the gain stays at `1`. At depth `0.85`, the gain moves between `0.15` and `1`. The last multiplication applies a short fade at both ends of each note.
+The instrument scales this shifted LFO by `iDepth` from `p6` and subtracts the result from `1`. At depth `0`, the gain stays at `1`. At depth `0.85`, the gain moves between `0.15` and `1`. The last multiplication applies a short fade at both ends of each note.
 
 ## Try it
 

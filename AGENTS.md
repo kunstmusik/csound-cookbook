@@ -10,8 +10,13 @@
 
 ## Recipe changes
 
+- Target Csound 7. Use functional opcode calls, descriptive rate-prefixed variables, named CamelCase instruments, and `out(...)` for audio output. Follow the [Csound 7 conventions](docs/coding-practices.md#csound-7-conventions) for score fields, docblocks, and user-defined opcodes.
 - Use the standalone `.csd` as the source for the player, displayed code, and download. Keep examples focused, self-contained, and reasonably quiet at their default settings.
-- Check that the displayed recipe, downloadable file, and example behavior agree. Test the changed example with Csound and exercise browser playback when changing the player. Record the checks that ran and any remaining verification.
+- Check that the displayed recipe, downloadable file, and example behavior agree. Test changed examples in desktop Csound 7. Exercise playback with the pinned browser runtime when changing a recipe or the player. Record the checks that ran and any remaining verification.
+
+## Commits
+
+- Use Conventional Commits for all commit messages. Write `type: description` or `type(scope): description` with a short summary. Mark breaking changes with `!` before the colon or a `BREAKING CHANGE:` footer. [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 
 ## Subagent strategy
 
