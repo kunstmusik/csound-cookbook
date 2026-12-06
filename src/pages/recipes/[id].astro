@@ -1,0 +1,56 @@
+---
+import { getCollection, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import RecipePlayer from '../../components/RecipePlayer.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { readRecipeSource } from '../../lib/recipe-source';
+
+export const getStaticPaths = (async () => {
+  const entries = await getCollection('recipes');
+  return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+const { title, description, category, duration, concepts } = entry.data;
+const { Content } = await render(entry);
+const filename = `${entry.id}.csd`;
+const csd = await readRecipeSource(entry.id);
+const base = import.meta.env.BASE_URL;
+---
+
+<SiteLayout title={title} description={description}>
+  <article class="recipe-page">
+    <a class="back-link" href={`${base}#recipes`}>All recipes</a>
+    <header class="recipe-header">
+      <div>
+        <p class="recipe-category">{category}</p>
+        <h1>{title}</h1>
+        <p class="lede">{description}</p>
+        <ul class="concepts" aria-label="Concepts" role="list">
+          {concepts.map((concept) => <li>{concept}</li>)}
+        </ul>
+      </div>
+      <section class="listen-panel recipe-listen" aria-labelledby="listen-title">
+        <div class="panel-heading">
+          <h2 id="listen-title">Listen</h2>
+          <p class="panel-caption">{duration} sec</p>
+        </div>
+        <RecipePlayer csd={csd} />
+      </section>
+    </header>
+
+    <div class="recipe-body">
+      <section class="source" aria-labelledby="source-title">
+        <div class="source-heading">
+          <h2 id="source-title">The Csound code</h2>
+          <a class="download-link" href={`${base}recipes/${filename}`} download={filename}>Download .csd</a>
+        </div>
+        <pre class="source-code" tabindex="0" role="region" aria-label={`${filename} source code`}><code>{csd}</code></pre>
+      </section>
+      <div class="prose recipe-notes">
+        <Content />
+      </div>
+    </div>
+    <p class="recipe-license">Recipe prose is <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Example code is <a href="https://opensource.org/license/mit-0">MIT-0</a>.</p>
+  </article>
+</SiteLayout>

@@ -1,0 +1,27 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+
+const base = import.meta.env.BASE_URL;
+---
+
+<SiteLayout title="About" description="About Csound Cookbook, AI use, and how to reuse its recipes and source code.">
+  <article class="about-page prose">
+    <h1>About the cookbook</h1>
+    <p class="lede">Csound Cookbook is an open-source collection of short, runnable examples for learning sound synthesis with Csound.</p>
+
+    <h2>How we use AI</h2>
+    <p>AI generated much of the initial recipe prose, example code, and site implementation. A successful compile or playback checks that code runs. Human editorial review is a separate step for checking the explanation, sound, and source provenance.</p>
+
+    <h2 id="licensing">Licensing and reuse</h2>
+    <dl class="license-list">
+      <dt>Downloadable examples</dt>
+      <dd>You can use, modify, and redistribute original Csound examples, including in commercial work, without attribution. <a href="https://opensource.org/license/mit-0">MIT No Attribution (MIT-0)</a>.</dd>
+      <dt>Recipe prose</dt>
+      <dd>You can share and adapt the original prose, including commercially. Credit Csound Cookbook contributors, link to the recipe and the license, and indicate changes. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</dd>
+      <dt>Site software</dt>
+      <dd>You can reuse and modify the site code under the <a href={`${base}site-license.txt`}>MIT license</a>.</dd>
+      <dt>Csound browser engine</dt>
+      <dd>The player downloads Csound from jsDelivr on first use. The wrapper uses Apache 2.0 and the Csound core uses LGPL 2.1 or later. <a href="https://www.npmjs.com/package/@csound/browser/v/7.0.0">Browser package</a> and <a href="https://github.com/csound/csound">Csound source</a>.</dd>
+    </dl>
+  </article>
+</SiteLayout>

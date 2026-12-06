@@ -1,0 +1,43 @@
+---
+import { getCollection } from 'astro:content';
+import RecipePlayer from '../components/RecipePlayer.astro';
+import SineWave from '../components/SineWave.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { readRecipeSource } from '../lib/recipe-source';
+
+const base = import.meta.env.BASE_URL;
+const recipes = (await getCollection('recipes')).sort((a, b) => a.data.order - b.data.order);
+const featured = recipes.find(({ id }) => id === 'first-sine-tone');
+if (!featured) throw new Error('The homepage needs the first-sine-tone recipe.');
+const csd = await readRecipeSource(featured.id);
+---
+
+<SiteLayout description="Learn sound synthesis with Csound recipes you can play in your browser and download as CSD files.">
+  <div class="home-hero">
+    <section class="hero-copy" aria-labelledby="intro">
+      <h1 id="intro">Learn Csound<br />by listening.</h1>
+      <p class="lede">Explore sound synthesis with short recipes you can hear in your browser, read line by line, and take into your own projects.</p>
+      <a class="button-link" href="#recipes">Browse recipes</a>
+    </section>
+
+    <section class="listen-panel featured" aria-labelledby="featured-title">
+      <p class="panel-caption">Start here</p>
+      <h2 id="featured-title"><a href={`${base}recipes/${featured.id}/`}>{featured.data.title}</a></h2>
+      <SineWave />
+      <RecipePlayer csd={csd} />
+    </section>
+  </div>
+
+  <section id="recipes" class="catalog" aria-labelledby="catalog-title">
+    <h2 id="catalog-title">Recipes</h2>
+    <ul class="recipe-grid" role="list">
+      {recipes.map(({ id, data }) => (
+        <li class="recipe-card">
+          <p class="recipe-category">{data.category}</p>
+          <h3><a href={`${base}recipes/${id}/`}>{data.title}</a></h3>
+          <p>{data.description}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+</SiteLayout>

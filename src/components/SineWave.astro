@@ -1,0 +1,49 @@
+<figure class="wave-figure">
+  <canvas data-sine-wave width="720" height="192" role="img" aria-label="Sine wave over one cycle. It rises from zero to a positive peak, falls through zero to a negative peak, and ends at zero."></canvas>
+  <figcaption>
+    <span>0</span>
+    <span>π</span>
+    <span>2π</span>
+  </figcaption>
+</figure>
+
+<script>
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>('[data-sine-wave]')) {
+    const context = canvas.getContext('2d');
+    if (!context) continue;
+
+    const styles = getComputedStyle(canvas);
+    context.strokeStyle = styles.color;
+    context.lineWidth = 4;
+    context.beginPath();
+    for (let x = 0; x <= canvas.width; x++) {
+      const phase = (x / canvas.width) * 2 * Math.PI;
+      const y = canvas.height * (0.5 - 0.39 * Math.sin(phase));
+      context.lineTo(x, y);
+    }
+    context.stroke();
+  }
+</script>
+
+<style>
+  .wave-figure { margin: 1.35rem 0 1.5rem; }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--mint);
+    background:
+      linear-gradient(transparent 49.5%, rgb(255 255 255 / 22%) 49.5% 50.5%, transparent 50.5%),
+      linear-gradient(to right, rgb(255 255 255 / 13%) 1px, transparent 1px) 0 0 / 12.5% 100%,
+      linear-gradient(rgb(255 255 255 / 13%) 1px, transparent 1px) 0 0 / 100% 25%;
+    border-inline-end: 1px solid rgb(255 255 255 / 13%);
+    border-block-end: 1px solid rgb(255 255 255 / 13%);
+  }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.35rem;
+    color: var(--panel-muted);
+    font: 0.8rem var(--mono);
+  }
+</style>

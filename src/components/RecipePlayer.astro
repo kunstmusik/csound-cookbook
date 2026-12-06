@@ -1,0 +1,189 @@
+---
+interface Props {
+  csd: string;
+}
+
+const { csd } = Astro.props;
+---
+
+<div class="recipe-player" data-csd={csd}>
+  <button class="recipe-player__button" type="button" disabled>Play example</button>
+  <p class="recipe-player__status" role="status">Ready to play</p>
+  <noscript>Enable JavaScript to play this example.</noscript>
+</div>
+
+<script>
+  type CsoundEngine = {
+    compileCSD(source: string): Promise<number>;
+    start(): Promise<number>;
+    stop(): Promise<void>;
+    terminateInstance(): Promise<void>;
+    once(event: "realtimePerformanceEnded", listener: () => void): void;
+  };
+
+  type CsoundModule = {
+    Csound(options: {
+      audioContext: AudioContext;
+      useWorker: false;
+      useSAB: false;
+    }): Promise<CsoundEngine>;
+  };
+
+  type Playback = { context: AudioContext; engine?: CsoundEngine };
+  type Phase = "ready" | "loading" | "playing" | "stopping";
+
+  // Load the pinned upstream distribution without bundling its embedded Csound WASM.
+  const runtimeUrl = "https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js";
+
+  for (const player of document.querySelectorAll<HTMLElement>(".recipe-player[data-csd]")) {
+    const source = player.dataset.csd;
+    const button = player.querySelector("button");
+    const status = player.querySelector("[role='status']");
+    if (!source || !button || !status) continue;
+
+    let active: Playback | undefined;
+    let phase: Phase = "ready";
+
+    const isLoading = (run: Playback) => active === run && phase === "loading";
+
+    const update = (next: Phase, message: string) => {
+      phase = next;
+      button.textContent = next === "playing" || next === "stopping" ? "Stop example" : "Play example";
+      button.setAttribute("aria-disabled", String(next === "loading" || next === "stopping"));
+      player.dataset.phase = next;
+      status.textContent = message;
+    };
+
+    async function finish(run: Playback, message: string, stop = false) {
+      if (active !== run || phase === "stopping") return;
+      update("stopping", stop ? "Stopping audio…" : message);
+
+      try {
+        if (stop) await run.engine?.stop().catch((error) => console.warn("Csound stop failed", error));
+        await run.engine?.terminateInstance();
+      } catch (error) {
+        console.warn("Csound cleanup failed", error);
+      } finally {
+        if (run.context.state !== "closed") {
+          await run.context.close().catch((error) => console.warn("Audio context cleanup failed", error));
+        }
+        active = undefined;
+        update("ready", message);
+      }
+    }
+
+    button.disabled = false;
+    button.addEventListener("click", async () => {
+      if (active && phase === "playing") {
+        await finish(active, "Playback stopped", true);
+        return;
+      }
+      if (phase !== "ready") return;
+
+      if (!window.isSecureContext || !window.AudioContext || !window.AudioWorkletNode) {
+        update("ready", "Browser playback requires Web Audio on HTTPS or localhost.");
+        return;
+      }
+
+      let run: Playback | undefined;
+      let failureMessage = "Couldn’t start browser audio. Try playing the example again.";
+      update("loading", "Loading the Csound engine…");
+
+      try {
+        const context = new AudioContext({ latencyHint: "interactive" });
+        run = { context };
+        active = run;
+        // Resume within the button activation, before waiting for the external module.
+        await context.resume();
+        if (!isLoading(run)) return;
+
+        failureMessage = "Couldn’t load Csound. Check your connection and try again.";
+        const { Csound }: CsoundModule = await import(/* @vite-ignore */ runtimeUrl);
+        if (!isLoading(run)) return;
+
+        failureMessage = "Couldn’t initialize Csound in this browser.";
+        const engine = await Csound({ audioContext: context, useWorker: false, useSAB: false });
+        if (!isLoading(run)) {
+          await engine.terminateInstance();
+          return;
+        }
+        run.engine = engine;
+
+        failureMessage = "Csound couldn’t compile this example.";
+        const compileResult = await engine.compileCSD(source);
+        if (compileResult !== 0) throw new Error(`Csound compiler returned ${compileResult}`);
+        if (!isLoading(run)) return;
+
+        const currentRun = run;
+        engine.once("realtimePerformanceEnded", () => void finish(currentRun, "Playback finished"));
+        failureMessage = "Csound couldn’t start playing this example.";
+        const startResult = await engine.start();
+        if (startResult !== 0) throw new Error(`Csound start returned ${startResult}`);
+        if (isLoading(run)) update("playing", "Playing example");
+      } catch (error) {
+        console.error(failureMessage, error);
+        if (run) await finish(run, failureMessage);
+        else update("ready", failureMessage);
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (active) void finish(active, "Ready to play");
+    });
+  }
+</script>
+
+<style>
+  .recipe-player {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .recipe-player__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-block-size: 2.75rem;
+    padding: 0.55rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.4rem;
+    background: var(--player-button-bg, #bcf5e2);
+    color: var(--player-button-text, #201849);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .recipe-player__button::before {
+    content: "";
+    flex: none;
+    inline-size: 0.65rem;
+    block-size: 0.7rem;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .recipe-player[data-phase="playing"] .recipe-player__button::before,
+  .recipe-player[data-phase="stopping"] .recipe-player__button::before {
+    clip-path: none;
+  }
+
+  .recipe-player__button:focus-visible {
+    outline: 2px solid var(--player-button-bg, #bcf5e2);
+    outline-offset: 3px;
+  }
+
+  .recipe-player__button:disabled,
+  .recipe-player__button[aria-disabled="true"] {
+    opacity: 0.75;
+    cursor: default;
+  }
+
+  .recipe-player__status {
+    margin: 0;
+    color: var(--player-status, #ded7ef);
+    font-size: 0.875rem;
+  }
+</style>
