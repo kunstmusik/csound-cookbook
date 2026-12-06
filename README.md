@@ -21,6 +21,10 @@ npm run preview
 
 `npm run build` generates the static site in `dist/`. Serve that directory over HTTPS for browser audio on a public host. The current player works without cross-origin isolation headers.
 
+## Deployment
+
+Every push to `main` checks and builds the site before deploying it to [GitHub Pages](https://kunstmusik.github.io/csound-cookbook/). The [deployment workflow](.github/workflows/deploy-pages.yml) uses the URL and base path provided by GitHub Pages. The repository's Pages publishing source is **GitHub Actions**.
+
 ## Contribute a recipe
 
 See [recipe authoring and coding practices](docs/coding-practices.md) for the Markdown format, the matching `.csd` file, and verification steps. [AGENTS.md](AGENTS.md) summarizes the provenance and licensing rules for contributors and coding agents.
