@@ -1,0 +1,221 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = 'Piano keyboard' } = Astro.props;
+const keys = [
+  { midi: 60, pitch: 'C4', shortcut: 'A', column: 1 },
+  { midi: 61, pitch: 'C♯4', shortcut: 'W', column: 2 },
+  { midi: 62, pitch: 'D4', shortcut: 'S', column: 2 },
+  { midi: 63, pitch: 'D♯4', shortcut: 'E', column: 3 },
+  { midi: 64, pitch: 'E4', shortcut: 'D', column: 3 },
+  { midi: 65, pitch: 'F4', shortcut: 'F', column: 4 },
+  { midi: 66, pitch: 'F♯4', shortcut: 'T', column: 5 },
+  { midi: 67, pitch: 'G4', shortcut: 'G', column: 5 },
+  { midi: 68, pitch: 'G♯4', shortcut: 'Y', column: 6 },
+  { midi: 69, pitch: 'A4', shortcut: 'H', column: 6 },
+  { midi: 70, pitch: 'A♯4', shortcut: 'U', column: 7 },
+  { midi: 71, pitch: 'B4', shortcut: 'J', column: 7 },
+  { midi: 72, pitch: 'C5', shortcut: 'K', column: 8 },
+];
+---
+
+<div class="virtual-piano" data-piano inert role="group" aria-label={label}>
+  <p class="keyboard-hint">Hold a piano key, or focus the keyboard and use the letters shown.</p>
+  <div class="keybed">
+    {keys.map(({ midi, pitch, shortcut, column }) => (
+      <button
+        type="button"
+        class:list={['piano-key', { 'black-key': pitch.includes('♯') }]}
+        style={`--key-column: ${column}`}
+        data-midi={midi}
+        data-shortcut={shortcut.toLowerCase()}
+        aria-label={pitch.replace('♯', ' sharp ')}
+        aria-keyshortcuts={shortcut}
+      >
+        <span aria-hidden="true">{pitch}</span>
+        <kbd aria-hidden="true">{shortcut}</kbd>
+      </button>
+    ))}
+  </div>
+</div>
+
+<script>
+  type NoteOwner = string | symbol;
+
+  for (const piano of document.querySelectorAll<HTMLElement>('[data-piano]')) {
+    const example = piano.closest<HTMLElement>('[data-additive-example]') ?? piano;
+    const held = new Map<NoteOwner, HTMLButtonElement>();
+    const shortcuts = new Map(
+      Array.from(piano.querySelectorAll<HTMLButtonElement>('button[data-shortcut]'), (button) => [
+        button.dataset.shortcut,
+        button,
+      ]),
+    );
+
+    function emitNote(type: 'piano-note-on' | 'piano-note-off', button: HTMLButtonElement) {
+      piano.dispatchEvent(new CustomEvent(type, {
+        bubbles: true,
+        detail: { midi: Number(button.dataset.midi) },
+      }));
+    }
+
+    function startNote(owner: NoteOwner, button: HTMLButtonElement) {
+      if (held.has(owner) || piano.closest('[inert]')) return;
+
+      const alreadyPlaying = Array.from(held.values()).includes(button);
+      held.set(owner, button);
+      if (alreadyPlaying) return;
+
+      button.dataset.pressed = '';
+      emitNote('piano-note-on', button);
+    }
+
+    function finishNote(owner: NoteOwner) {
+      const button = held.get(owner);
+      if (!button) return;
+
+      held.delete(owner);
+      if (Array.from(held.values()).includes(button)) return;
+
+      delete button.dataset.pressed;
+      emitNote('piano-note-off', button);
+    }
+
+    function releaseAll() {
+      for (const owner of held.keys()) finishNote(owner);
+    }
+
+    function getButton(target: EventTarget | null) {
+      return target instanceof Element ? target.closest<HTMLButtonElement>('button[data-midi]') : null;
+    }
+
+    piano.addEventListener('pointerdown', (event) => {
+      const button = getButton(event.target);
+      if (!button || event.button !== 0) return;
+
+      event.preventDefault();
+      button.focus({ preventScroll: true });
+      button.setPointerCapture(event.pointerId);
+      startNote(`pointer:${event.pointerId}`, button);
+    });
+
+    function finishPointer(event: PointerEvent) {
+      finishNote(`pointer:${event.pointerId}`);
+    }
+
+    piano.addEventListener('lostpointercapture', finishPointer);
+    window.addEventListener('pointerup', finishPointer);
+    window.addEventListener('pointercancel', finishPointer);
+
+    piano.addEventListener('keydown', (event) => {
+      const button = shortcuts.get(event.key.toLowerCase());
+      if (!button || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+
+      event.preventDefault();
+      if (!event.repeat) startNote(`key:${event.code || event.key.toLowerCase()}`, button);
+    });
+
+    window.addEventListener('keyup', (event) => {
+      finishNote(`key:${event.code || event.key.toLowerCase()}`);
+    });
+
+    piano.addEventListener('click', (event) => {
+      const button = getButton(event.target);
+      if (!button || event.detail !== 0) return;
+
+      // Keyboard activation and assistive technology provide a click without a hold.
+      const owner = Symbol();
+      startNote(owner, button);
+      window.setTimeout(() => finishNote(owner), 180);
+    });
+
+    example.addEventListener('focusout', (event) => {
+      if (event.relatedTarget instanceof Node && example.contains(event.relatedTarget)) return;
+      for (const owner of held.keys()) {
+        if (typeof owner === 'string' && owner.startsWith('key:')) finishNote(owner);
+      }
+    });
+
+    piano.addEventListener('piano-release-all', releaseAll);
+    window.addEventListener('blur', releaseAll);
+    window.addEventListener('pagehide', releaseAll);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) releaseAll();
+    });
+  }
+</script>
+
+<style>
+  .virtual-piano {
+    --white-key: light-dark(#fcfaff, #e3dcf1);
+    --white-key-ink: #251a43;
+    --black-key: light-dark(#2c234b, #201835);
+    min-inline-size: 0;
+  }
+
+  .keyboard-hint {
+    margin-block-end: 0.6rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .keybed {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    min-block-size: clamp(6.5rem, 15vw, 9rem);
+    touch-action: none;
+    user-select: none;
+  }
+
+  .piano-key {
+    grid-area: 1 / var(--key-column);
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    gap: 0.2rem;
+    min-inline-size: 0;
+    padding: 0.3rem 0 0.45rem;
+    border: 1px solid var(--control-border);
+    border-radius: 0 0 0.28rem 0.28rem;
+    color: var(--white-key-ink);
+    background: var(--white-key);
+    font: 600 0.75rem/1.15 var(--sans);
+    cursor: pointer;
+  }
+
+  .black-key {
+    grid-area: auto;
+    position: absolute;
+    inset: 0 auto auto calc((var(--key-column) - 1) * 12.5%);
+    z-index: 1;
+    inline-size: max(1.5rem, 7.9%);
+    block-size: 59%;
+    translate: -50% 0;
+    border-color: var(--black-key);
+    color: #f2edff;
+    background: var(--black-key);
+  }
+
+  kbd {
+    font: 0.68rem/1 var(--mono);
+  }
+
+  @media (hover: hover) {
+    .piano-key:hover { box-shadow: inset 0 -3px var(--control-border); }
+  }
+
+  .piano-key:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+
+  .piano-key[data-pressed] {
+    color: var(--white-key-ink);
+    background: var(--mint);
+    box-shadow: inset 0 -4px #398268;
+  }
+</style>

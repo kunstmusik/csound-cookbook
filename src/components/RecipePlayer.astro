@@ -13,6 +13,8 @@ const { csd } = Astro.props;
 </div>
 
 <script>
+  import { csoundRuntimeUrl } from '../lib/csound-runtime';
+
   type CsoundEngine = {
     compileCSD(source: string): Promise<number>;
     start(): Promise<number>;
@@ -31,9 +33,6 @@ const { csd } = Astro.props;
 
   type Playback = { context: AudioContext; engine?: CsoundEngine };
   type Phase = "ready" | "loading" | "playing" | "stopping";
-
-  // Load the pinned upstream distribution without bundling its embedded Csound WASM.
-  const runtimeUrl = "https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js";
 
   for (const player of document.querySelectorAll<HTMLElement>(".recipe-player[data-csd]")) {
     const source = player.dataset.csd;
@@ -98,7 +97,7 @@ const { csd } = Astro.props;
         if (!isLoading(run)) return;
 
         failureMessage = "Couldn’t load Csound. Check your connection and try again.";
-        const { Csound }: CsoundModule = await import(/* @vite-ignore */ runtimeUrl);
+        const { Csound }: CsoundModule = await import(/* @vite-ignore */ csoundRuntimeUrl);
         if (!isLoading(run)) return;
 
         failureMessage = "Couldn’t initialize Csound in this browser.";

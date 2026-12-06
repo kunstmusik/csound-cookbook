@@ -22,7 +22,7 @@ concepts:
 ---
 ```
 
-The `.csd` is the single source used by playback, the code display, and the download. Include `; SPDX-License-Identifier: MIT-0` inside `<CsInstruments>` for original examples.
+Each `.csd` is the single source used by playback, the code display, and the download. A comparison recipe can have a separate file for each implementation, as in `public/recipes/additive-synthesis-oscili.csd` and `public/recipes/additive-synthesis-gen10.csd`. Include `; SPDX-License-Identifier: MIT-0` inside `<CsInstruments>` for original examples.
 
 ## Csound 7 conventions
 
@@ -44,4 +44,4 @@ Target Csound 7 on desktop and the browser runtime pinned by the site. Check eac
 
 ## Browser audio
 
-Each page mounts one player. It creates its audio context on Play and loads the pinned upstream Csound 7 browser bundle on demand. The single-threaded AudioWorklet path runs on HTTPS or `localhost` without SharedArrayBuffer. The catalog, recipe text, and downloads remain usable when the engine is unavailable. See [runtime licensing](licensing.md#csound-runtime) before changing how the bundle is delivered.
+Each recipe page starts one player at a time. The player creates its audio context on request and loads the pinned upstream Csound 7 browser bundle on demand. The additive recipe uses the same `.csd` files for a finite desktop demo and for the browser. The browser starts Csound in daemon mode, sets the `interactive` channel before playback to skip the demo, and sends live harmonic weights and note events. The single-threaded AudioWorklet path runs on HTTPS or `localhost` without SharedArrayBuffer. The catalog, recipe text, and downloads remain usable when the engine is unavailable. See [runtime licensing](licensing.md#csound-runtime) before changing how the bundle is delivered.

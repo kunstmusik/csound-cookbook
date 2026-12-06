@@ -1,0 +1,225 @@
+---
+import RecipeCode from './RecipeCode.astro';
+import VirtualKeyboard from './VirtualKeyboard.astro';
+import { readRecipeSource } from '../lib/recipe-source';
+
+const base = import.meta.env.BASE_URL;
+const examples = await Promise.all([
+  {
+    id: 'oscillator-bank',
+    sourceId: 'additive-synthesis-oscili',
+    title: 'Oscillator bank',
+    description: 'Play sixteen sine oscillators per note and mix their outputs.',
+  },
+  {
+    id: 'gen10-wavetable',
+    sourceId: 'additive-synthesis-gen10',
+    title: 'GEN10 wavetable',
+    description: 'Build one cycle from sixteen harmonics and play it with one oscillator per note.',
+  },
+].map(async (example) => ({ ...example, csd: await readRecipeSource(example.sourceId) })));
+
+const weights = [100, 35, 18, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+---
+
+<div class="additive-examples">
+  <p class="example-instructions">Enable audio, hold a piano key, and move the harmonic sliders. You can play one example at a time.</p>
+  <noscript><p>Enable JavaScript to play the instruments in your browser.</p></noscript>
+  {examples.map(({ id, sourceId, title, description, csd }) => (
+    <section class="additive-example" aria-labelledby={id} data-additive-example={id} data-csd={csd}>
+      <div class="example-header">
+        <div>
+          <h2 id={id}>{title}</h2>
+          <p>{description}</p>
+        </div>
+        <button class="example-audio" data-additive-toggle type="button" aria-describedby={id} disabled>Enable audio</button>
+      </div>
+      <p class="example-status" role="status">Audio off</p>
+
+      <fieldset class="harmonics">
+        <legend>Harmonic weights</legend>
+        <div class="harmonic-grid">
+          {weights.map((weight, index) => (
+            <label class="harmonic">
+              <span>{index + 1}</span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={weight}
+                aria-label={`Harmonic ${index + 1}`}
+                aria-valuetext={`${weight}%`}
+                disabled
+              />
+              <span data-weight-value aria-hidden="true">{weight}%</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <VirtualKeyboard label={`${title} keyboard`} />
+
+      <div class="example-source">
+        <details>
+          <summary>View Csound code</summary>
+          <RecipeCode csd={csd} filename={`${sourceId}.csd`} />
+        </details>
+        <a class="download-link" href={`${base}recipes/${sourceId}.csd`} download={`${sourceId}.csd`}>Download .csd</a>
+      </div>
+    </section>
+  ))}
+</div>
+
+<script>
+  import { createAdditiveAudio } from '../lib/additive-audio';
+
+  const messages = {
+    off: 'Audio off',
+    loading: 'Loading Csound…',
+    ready: 'Audio ready',
+    error: 'Couldn’t start audio. Try again.',
+  };
+
+  function connectExample(panel: HTMLElement) {
+    const button = panel.querySelector<HTMLButtonElement>('[data-additive-toggle]');
+    const status = panel.querySelector<HTMLElement>('[role="status"]');
+    const keyboard = panel.querySelector<HTMLElement>('[data-piano]');
+    const sliders = [...panel.querySelectorAll<HTMLInputElement>('input[type="range"]')];
+    const values = [...panel.querySelectorAll<HTMLElement>('[data-weight-value]')];
+    const csd = panel.dataset.csd;
+    if (!button || !status || !keyboard || !csd) return;
+
+    const getWeights = () => sliders.map((slider) => slider.valueAsNumber / 100);
+    const update = (phase: keyof typeof messages, detail?: string) => {
+      keyboard.inert = phase !== 'ready';
+      if (keyboard.inert) keyboard.dispatchEvent(new Event('piano-release-all'));
+      button.textContent = phase === 'ready' ? 'Stop audio' : phase === 'loading' ? 'Cancel loading' : 'Enable audio';
+      status.textContent = detail ?? messages[phase];
+    };
+
+    const example = { csd, getWeights, update };
+    button.addEventListener('click', () => {
+      const stop = selected === example && (currentPhase === 'ready' || currentPhase === 'loading');
+      audio.stop();
+      selected = stop ? undefined : example;
+      if (selected) void audio.start(selected.csd, selected.getWeights());
+    });
+
+    sliders.forEach((slider, index) => {
+      slider.disabled = false;
+      slider.addEventListener('input', () => {
+        const display = `${slider.value}%`;
+        values[index].textContent = display;
+        slider.setAttribute('aria-valuetext', display);
+        if (selected === example) audio.updateWeights(getWeights());
+      });
+    });
+
+    keyboard.addEventListener('piano-note-on', (event) => {
+      if (selected === example) audio.noteOn((event as CustomEvent<{ midi: number }>).detail.midi);
+    });
+    keyboard.addEventListener('piano-note-off', (event) => {
+      if (selected === example) audio.noteOff((event as CustomEvent<{ midi: number }>).detail.midi);
+    });
+    button.disabled = false;
+
+    return example;
+  }
+
+  let selected: ReturnType<typeof connectExample>;
+  let currentPhase: keyof typeof messages = 'off';
+  const audio = createAdditiveAudio((phase, detail) => {
+    currentPhase = phase;
+    selected?.update(phase, detail);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-additive-example]').forEach(connectExample);
+  window.addEventListener('pagehide', () => {
+    audio.stop();
+    selected = undefined;
+  });
+</script>
+
+<style>
+  .additive-examples { display: grid; gap: 1.25rem; }
+  .example-instructions { max-width: 66ch; color: var(--muted); }
+  .additive-example {
+    container-type: inline-size;
+    min-width: 0;
+    padding: clamp(0.85rem, 3vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    background: var(--surface);
+  }
+  .example-header, .example-source {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+  }
+  .example-header h2 { font-size: clamp(1.45rem, 3.5vw, 2rem); letter-spacing: -0.035em; }
+  .example-header p, .example-status { color: var(--muted); }
+  .example-header p { margin-top: 0.3rem; }
+  .example-status { margin-block: 0.65rem 1rem; font-size: 0.9rem; }
+  .example-audio {
+    min-height: 2.75rem;
+    padding-inline: 0.95rem;
+    border: 0;
+    border-radius: 0.45rem;
+    color: var(--on-accent);
+    background: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .example-audio:focus-visible { outline-color: var(--accent); }
+  .example-audio:disabled { cursor: default; }
+  .harmonics {
+    min-width: 0;
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 0.3rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    background: var(--paper);
+  }
+  .harmonics legend { padding-inline: 0.45rem; font-weight: 700; }
+  .harmonic-grid { display: grid; gap: 0.8rem 0.2rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .harmonic {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    color: var(--muted);
+    font: 0.83rem/1.35 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .harmonic span:first-child { color: var(--ink); font-weight: 700; }
+  .harmonic input {
+    width: 2.75rem;
+    height: 4rem;
+    margin: 0;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    accent-color: var(--accent);
+    cursor: ns-resize;
+  }
+  .example-source { margin-top: 1rem; }
+  .example-source details { min-width: 0; flex: 1 1 14rem; }
+  .example-source summary, .example-source a {
+    min-height: 2.75rem;
+    align-content: center;
+    color: var(--accent);
+    font-size: 0.94rem;
+    font-weight: 700;
+  }
+  .example-source summary { cursor: pointer; }
+
+  @container (min-width: 24rem) {
+    .harmonic-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .harmonic input { height: 5.75rem; }
+  }
+  @container (min-width: 48rem) {
+    .harmonic-grid { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  }
+</style>
