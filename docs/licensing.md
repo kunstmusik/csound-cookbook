@@ -24,6 +24,10 @@ An AI tool's output can include material from other works. Check recognizable or
 - Submit material you have permission to share under the applicable project license. For a contribution that incorporates third-party material, identify the affected files and record its creator, source URL and version, license or permission, modifications, and any notices to carry. Confirm that the proposed use fits its terms before including it. Use an independent replacement or a reference link when the terms are unclear or incompatible.
 - For sound files, music, images, and other assets, verify rights in the shipped file and in any underlying composition, performance, or sample. Keep license notices beside the asset or in the page credits, where a reader can find them.
 
+## Recipe syntax highlighting
+
+The Astro build uses the MIT-licensed CodeMirror Csound language package and Lezer to highlight the original `.csd` text. Visitors receive styled HTML with the recipe. The build dependencies and their notices are available in their npm packages. [CodeMirror Csound](https://github.com/kunstmusik/codemirror-lang-csound) · [Lezer highlighting](https://www.npmjs.com/package/@lezer/highlight)
+
 ## Csound runtime
 
 The playback code requests the published `@csound/browser` 7.0.0 module directly from jsDelivr. The Cookbook's static build contains the player integration, and the browser receives the Csound runtime from that third-party URL. The wrapper's npm package declares Apache-2.0. Its JavaScript bundle embeds a compressed build of the Csound engine from `@csound/wasm-bin` 7.0.0. The Wasm package declares LGPL v2.1 and upstream Csound identifies the core as LGPL v2.1 or later. [Pinned browser bundle](https://cdn.jsdelivr.net/npm/@csound/browser@7.0.0/dist/csound.js) · [Browser package manifest](https://registry.npmjs.org/@csound%2fbrowser/7.0.0) · [Wasm package manifest](https://registry.npmjs.org/@csound%2fwasm-bin/7.0.0) · [Core license notice](https://csound.com/manual/intro/copyright-notice/).

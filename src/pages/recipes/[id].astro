@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
+import RecipeCode from '../../components/RecipeCode.astro';
 import RecipePlayer from '../../components/RecipePlayer.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { readRecipeSource } from '../../lib/recipe-source';
@@ -45,7 +46,7 @@ const base = import.meta.env.BASE_URL;
           <h2 id="source-title">The Csound code</h2>
           <a class="download-link" href={`${base}recipes/${filename}`} download={filename}>Download .csd</a>
         </div>
-        <pre class="source-code" tabindex="0" role="region" aria-label={`${filename} source code`}><code>{csd}</code></pre>
+        <RecipeCode csd={csd} filename={filename} />
       </section>
       <div class="prose recipe-notes">
         <Content />

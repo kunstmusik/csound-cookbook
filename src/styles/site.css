@@ -1,10 +1,14 @@
 :root {
-  color-scheme: light;
-  --paper: #f6f5ff;
-  --ink: #201849;
-  --muted: #57516d;
-  --accent: #4432a7;
-  --line: #ded9ee;
+  color-scheme: light dark;
+  --paper: light-dark(#f6f5ff, #121022);
+  --surface: light-dark(white, #1b172e);
+  --ink: light-dark(#201849, #f2efff);
+  --muted: light-dark(#57516d, #c2bbd9);
+  --accent: light-dark(#4432a7, #c8bbff);
+  --on-accent: light-dark(white, #201849);
+  --line: light-dark(#ded9ee, #39324e);
+  --control-border: light-dark(#8b83a3, #85799e);
+  --panel: light-dark(#201849, #281f4e);
   --mint: #bcf5e2;
   --panel-muted: #dcd4f1;
   --sans: 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
@@ -14,6 +18,9 @@
   color: var(--ink);
   background: var(--paper);
 }
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
@@ -34,6 +41,18 @@ a:hover { text-decoration-thickness: 0.13em; }
   gap: 0.45rem 1.5rem;
 }
 .header-inner { min-height: 4.75rem; padding-block: 0.6rem; }
+.header-actions, .theme-control:not([hidden]) { display: flex; align-items: center; }
+.header-actions { gap: 0.25rem 1rem; flex-wrap: wrap; }
+.theme-control { gap: 0.5rem; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.theme-control select {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.45rem;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
 .header-inner a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .wordmark { gap: 0.7rem; font-size: 1.03rem; font-weight: 750; }
 .wordmark, .header-inner nav a { color: var(--ink); text-decoration: none; }
@@ -46,7 +65,7 @@ a:hover { text-decoration-thickness: 0.13em; }
   place-items: center;
   border-radius: 0.55rem;
   color: var(--mint);
-  background: var(--ink);
+  background: var(--panel);
   font: 700 1.6rem/1 var(--mono);
 }
 .skip-link {
@@ -54,7 +73,7 @@ a:hover { text-decoration-thickness: 0.13em; }
   z-index: 2;
   inset: 1rem auto auto 1rem;
   padding: 0.6rem 1rem;
-  background: white;
+  background: var(--surface);
   transform: translateY(calc(-100% - 2rem));
 }
 .skip-link:focus { transform: none; }
@@ -82,7 +101,7 @@ a:hover { text-decoration-thickness: 0.13em; }
   align-items: center;
   padding: 0.65rem 1.1rem;
   border-radius: 0.45rem;
-  color: white;
+  color: var(--on-accent);
   background: var(--accent);
   font-weight: 700;
   text-decoration: none;
@@ -91,14 +110,14 @@ a:hover { text-decoration-thickness: 0.13em; }
 .button-link:focus-visible { outline-color: var(--accent); }
 .listen-panel {
   --player-button-bg: var(--mint);
-  --player-button-text: var(--ink);
+  --player-button-text: var(--panel);
   --player-status: var(--panel-muted);
   align-self: center;
   min-width: 0;
   padding: clamp(1.15rem, 3.5vw, 2rem);
   border-radius: 1rem;
   color: white;
-  background: var(--ink);
+  background: var(--panel);
 }
 .listen-panel h2 { font-size: clamp(1.5rem, 2.35vw, 2.15rem); letter-spacing: -0.033em; }
 .listen-panel h2 a { color: white; text-decoration-color: var(--panel-muted); }
@@ -118,7 +137,7 @@ a:hover { text-decoration-thickness: 0.13em; }
   padding: 1.35rem;
   border: 1px solid var(--line);
   border-radius: 0.65rem;
-  background: white;
+  background: var(--surface);
 }
 .recipe-category { color: var(--accent); font-size: 0.9rem; font-weight: 700; }
 .recipe-card h3 { margin-block: 0.45rem 0.65rem; font-size: 1.28rem; }
@@ -145,15 +164,6 @@ a:hover { text-decoration-thickness: 0.13em; }
 .recipe-body { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.25rem); }
 .recipe-body h2, .prose h2 { font-size: 1.45rem; letter-spacing: -0.03em; }
 .download-link { display: inline-flex; min-height: 2.75rem; align-items: center; font-weight: 700; font-size: 0.94rem; }
-.source-code {
-  overflow: auto;
-  margin: 0;
-  padding: 1.15rem;
-  border: 1px solid var(--line);
-  border-radius: 0.65rem;
-  background: white;
-  font: 0.86rem/1.7 var(--mono);
-}
 code { font-family: var(--mono); }
 .prose p, .prose li, .prose dd { color: var(--muted); }
 .prose p + p, .prose h2 + p, .prose h2 + ul, .prose p + ul { margin-top: 0.65rem; }

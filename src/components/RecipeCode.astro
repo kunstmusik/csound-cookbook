@@ -1,0 +1,51 @@
+---
+import { csoundCsdLanguage } from '@kunstmusik/codemirror-lang-csound';
+import { highlightTree, tagHighlighter, tags } from '@lezer/highlight';
+
+interface Props {
+  csd: string;
+  filename: string;
+}
+
+const { csd, filename } = Astro.props;
+const highlighter = tagHighlighter([
+  { tag: tags.processingInstruction, class: 'csound-section' },
+  { tag: tags.keyword, class: 'csound-keyword' },
+  { tag: tags.function(tags.variableName), class: 'csound-opcode' },
+  { tag: [tags.standard(tags.variableName), tags.constant(tags.variableName)], class: 'csound-parameter' },
+  { tag: [tags.number, tags.string], class: 'csound-literal' },
+  { tag: tags.comment, class: 'csound-comment' },
+]);
+
+const tokens: { text: string; className?: string }[] = [];
+let offset = 0;
+highlightTree(csoundCsdLanguage.parser.parse(csd), highlighter, (from, to, className) => {
+  if (offset < from) tokens.push({ text: csd.slice(offset, from) });
+  tokens.push({ text: csd.slice(from, to), className });
+  offset = to;
+});
+if (offset < csd.length) tokens.push({ text: csd.slice(offset) });
+---
+
+<pre class="source-code" tabindex="0" role="region" aria-label={`${filename} source code`}><code>{tokens.map(({ text, className }) => (
+  className ? <span class={className}>{text}</span> : text
+))}</code></pre>
+
+<style>
+  .source-code {
+    overflow: auto;
+    margin: 0;
+    padding: 1.15rem;
+    border: 1px solid var(--line);
+    border-radius: 0.65rem;
+    background: light-dark(white, #17142b);
+    font: 0.86rem/1.7 var(--mono);
+  }
+
+  .csound-section { color: light-dark(#536086, #acb8e6); }
+  .csound-keyword { color: var(--accent); font-weight: 700; }
+  .csound-opcode { color: light-dark(#075c70, #81ddd6); }
+  .csound-parameter { color: light-dark(#784083, #e7abe9); }
+  .csound-literal { color: light-dark(#8b361f, #f3be96); }
+  .csound-comment { color: light-dark(#57516d, #a69eba); font-style: italic; }
+</style>

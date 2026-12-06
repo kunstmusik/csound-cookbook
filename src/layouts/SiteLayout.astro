@@ -15,6 +15,17 @@ const base = import.meta.env.BASE_URL;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('csound-cookbook-theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = theme;
+        }
+      } catch {
+        // Storage may be blocked. The default follows the system.
+      }
+    </script>
     <meta name="description" content={description} />
     <link rel="icon" href="data:," />
     <title>{title ? `${title} | Csound Cookbook` : 'Csound Cookbook'}</title>
@@ -27,10 +38,20 @@ const base = import.meta.env.BASE_URL;
           <span class="brand-mark" aria-hidden="true">∿</span>
           Csound Cookbook
         </a>
-        <nav aria-label="Main navigation">
-          <a href={`${base}#recipes`}>Recipes</a>
-          <a href={`${base}about/`} aria-current={Astro.url.pathname === `${base}about/` ? 'page' : undefined}>About</a>
-        </nav>
+        <div class="header-actions">
+          <nav aria-label="Main navigation">
+            <a href={`${base}#recipes`}>Recipes</a>
+            <a href={`${base}about/`} aria-current={Astro.url.pathname === `${base}about/` ? 'page' : undefined}>About</a>
+          </nav>
+          <label class="theme-control" hidden>
+            Theme
+            <select id="site-theme">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+        </div>
       </div>
     </header>
     <main id="main" class="shell" tabindex="-1">
@@ -44,3 +65,44 @@ const base = import.meta.env.BASE_URL;
     </footer>
   </body>
 </html>
+
+<script>
+  const themeKey = 'csound-cookbook-theme';
+  const scheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  const picker = document.querySelector<HTMLSelectElement>('#site-theme');
+  const control = picker?.closest('label');
+
+  if (scheme && picker && control) {
+    const applyTheme = (preference: string | null) => {
+      const theme = preference === 'light' || preference === 'dark' ? preference : 'system';
+      scheme.content = theme === 'system' ? 'light dark' : theme;
+      picker.value = theme;
+    };
+
+    const restoreTheme = () => {
+      try {
+        applyTheme(localStorage.getItem(themeKey));
+      } catch {
+        // Keep the current choice if storage is blocked.
+      }
+    };
+
+    applyTheme(scheme.content);
+    control.hidden = false;
+    picker.addEventListener('change', () => {
+      applyTheme(picker.value);
+      try {
+        if (picker.value === 'system') localStorage.removeItem(themeKey);
+        else localStorage.setItem(themeKey, picker.value);
+      } catch {
+        // The current page can still switch themes.
+      }
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === themeKey || event.key === null) restoreTheme();
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) restoreTheme();
+    });
+  }
+</script>
